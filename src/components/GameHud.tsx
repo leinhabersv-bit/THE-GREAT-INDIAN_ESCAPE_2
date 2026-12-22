@@ -76,7 +76,7 @@ export function GameHud({
 
         {/* Household Suspicion Meter + Explicit State Text */}
         <div className="mt-1.5 sm:mt-2 flex items-center justify-between text-[10px] sm:text-[11px] font-semibold">
-          <span style={{ color: alertMeta.color }}>{alertMeta.text}</span>
+          <span role="status" style={{ color: alertMeta.color }}>{hud.minimapPlayer.hidden ? "Hidden · stay quiet" : hud.alertState === "chasing" ? "Chased · turn a corner!" : hud.alertState === "searching" ? "Searching · stay out of sight" : hud.alertState === "investigating" ? "Investigating · move quietly" : alertMeta.text}</span>
           <span className="font-mono-tabular text-[#D6C3A9]">
             {hud.suspicion}%
           </span>
