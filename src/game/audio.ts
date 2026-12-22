@@ -150,6 +150,10 @@ export class HouseholdAudioEngine {
     } else {
       // Frantic chase / Boss dhol-tabla groove!
       const isBoss = this.mood === 'boss';
+      if (step % 4 === 0) {
+        this.playTone(89, "sine", 0.28, 0.13, t, this.musicGain);
+        this.playTone(68, "sine", 0.22, 0.16, t + 0.145, this.musicGain);
+      }
       if (step % 2 === 0) this.playTabla(step % 4 === 0 ? 140 : 410, 0.22, t);
       if (step % 2 === 1) this.playTabla(310, 0.12, t);
       const scale = isBoss ? tenseNotes : calmNotes;
