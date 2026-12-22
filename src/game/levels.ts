@@ -1,0 +1,1523 @@
+import type {
+  AchievementId,
+  DistractionDef,
+  HidingSpotDef,
+  ItemType,
+  LevelConfig,
+  OutfitId,
+  Rect2D,
+  RoomId,
+  RoomZone,
+} from './types';
+
+export const HOUSE_BOUNDS = {
+  minX: -13.5,
+  maxX: 13.5,
+  minZ: -10.5,
+  maxZ: 11.5,
+};
+
+export const ROOM_ZONES: RoomZone[] = [
+  {
+    id: 'parents_bedroom',
+    name: "Parents' Bedroom",
+    x: -9.5,
+    z: -6.25,
+    w: 8.0,
+    d: 8.5,
+    floorType: 'wood',
+    wallTint: 0xe9d8c3,
+  },
+  {
+    id: 'grandparents_room',
+    name: "Grandparents' Room",
+    x: 0.0,
+    z: -6.25,
+    w: 11.0,
+    d: 8.5,
+    floorType: 'terrazzo',
+    wallTint: 0xf1dec0,
+  },
+  {
+    id: 'prayer_area',
+    name: 'Mandir & Prayer Area',
+    x: 9.5,
+    z: -6.25,
+    w: 8.0,
+    d: 8.5,
+    floorType: 'marble',
+    wallTint: 0xf5dfba,
+  },
+  {
+    id: 'staircase',
+    name: 'Staircase Hall',
+    x: -9.5,
+    z: -0.2,
+    w: 8.0,
+    d: 3.6,
+    floorType: 'terrazzo',
+    wallTint: 0xebd9c5,
+  },
+  {
+    id: 'corridor',
+    name: 'Central Corridor',
+    x: 0.0,
+    z: -0.2,
+    w: 11.0,
+    d: 3.6,
+    floorType: 'terrazzo',
+    wallTint: 0xeddcc8,
+  },
+  {
+    id: 'sibling_bedroom',
+    name: "Sibling's Room",
+    x: -9.5,
+    z: 5.05,
+    w: 8.0,
+    d: 6.9,
+    floorType: 'terrazzo',
+    wallTint: 0xdbe6e4,
+  },
+  {
+    id: 'living_room',
+    name: 'Living Room',
+    x: 0.0,
+    z: 5.05,
+    w: 11.0,
+    d: 6.9,
+    floorType: 'terrazzo',
+    wallTint: 0xf3e4ce,
+  },
+  {
+    id: 'kitchen',
+    name: 'Kitchen',
+    x: 9.5,
+    z: 3.25,
+    w: 8.0,
+    d: 10.5,
+    floorType: 'granite',
+    wallTint: 0xe6e0d2,
+  },
+  {
+    id: 'balcony',
+    name: 'Verandah & Balcony',
+    x: 4.0,
+    z: 10.0,
+    w: 19.0,
+    d: 3.0,
+    floorType: 'terracotta',
+    wallTint: 0xd9a87c,
+  },
+];
+
+// Structural walls with wide (>= 2.4m) navigable doorways connecting every room
+export const HOUSE_WALLS: Rect2D[] = [
+  // Outer perimeter (North, West, East)
+  { id: 'w_north', x: 0, z: -10.5, w: 27.4, d: 0.45, h: 3.2, blocksVision: true },
+  { id: 'w_west', x: -13.5, z: -1.0, w: 0.45, d: 19.4, h: 3.2, blocksVision: true },
+  { id: 'w_east', x: 13.5, z: -1.0, w: 0.45, d: 19.4, h: 3.2, blocksVision: true, cutaway: true },
+
+  // South indoor wall with Balcony Door (x: 1.4..4.2) and Kitchen Balcony Door (x: 8.4..11.2)
+  { id: 'w_south_sib', x: -9.5, z: 8.5, w: 8.4, d: 0.45, h: 3.2, blocksVision: true, cutaway: true },
+  { id: 'w_south_liv_l', x: -2.05, z: 8.5, w: 6.9, d: 0.45, h: 3.2, blocksVision: true, cutaway: true },
+  { id: 'w_south_liv_r', x: 6.3, z: 8.5, w: 4.2, d: 0.45, h: 3.2, blocksVision: true, cutaway: true },
+  { id: 'w_south_kit_r', x: 12.35, z: 8.5, w: 2.3, d: 0.45, h: 3.2, blocksVision: true, cutaway: true },
+
+  // Balcony low railing (does not block vision, bounds movement)
+  { id: 'balc_south', x: 4.0, z: 11.4, w: 19.2, d: 0.3, h: 1.05, blocksVision: false },
+  { id: 'balc_west', x: -5.5, z: 10.0, w: 0.3, d: 3.0, h: 1.05, blocksVision: false },
+  { id: 'balc_east', x: 13.5, z: 10.0, w: 0.3, d: 3.0, h: 1.05, blocksVision: false },
+
+  // Divider between Parents' Bedroom & Grandparents' Room (x = -5.5, z: -10.5..-2.0)
+  { id: 'w_par_gp', x: -5.5, z: -7.5, w: 0.38, d: 6.0, h: 3.0, blocksVision: true, cutaway: true },
+  // Door gap z: -4.5..-2.0 (2.5m)
+
+  // Divider between Grandparents' Room & Prayer Area (x = 5.5, z: -10.5..-2.0)
+  { id: 'w_gp_pray', x: 5.5, z: -6.25, w: 0.38, d: 8.5, h: 3.0, blocksVision: true, cutaway: true },
+
+  // North Corridor wall (z = -2.0)
+  // Parents -> Staircase door gap at x: -11.5..-8.8 (2.7m)
+  { id: 'w_par_s_l', x: -12.5, z: -2.0, w: 2.0, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_par_s_r', x: -7.15, z: -2.0, w: 3.3, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  // Grandparents -> Corridor door gap at x: -1.4..1.4 (2.8m)
+  { id: 'w_gp_s_l', x: -3.45, z: -2.0, w: 4.1, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_gp_s_r', x: 3.45, z: -2.0, w: 4.1, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  // Prayer Area -> Kitchen archway gap at x: 7.4..10.6 (3.2m)
+  { id: 'w_pray_s_l', x: 6.45, z: -2.0, w: 1.9, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_pray_s_r', x: 12.05, z: -2.0, w: 2.9, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+
+  // South Corridor wall (z = 1.6)
+  // Staircase -> Sibling door gap at x: -10.8..-8.0 (2.8m)
+  { id: 'w_sib_n_l', x: -12.15, z: 1.6, w: 2.7, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_sib_n_r', x: -6.75, z: 1.6, w: 2.5, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  // Living room wide archway pillars (gap x: -3.2..3.2 = 6.4m!)
+  { id: 'w_liv_n_l', x: -4.35, z: 1.6, w: 2.3, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_liv_n_r', x: 4.35, z: 1.6, w: 2.3, d: 0.38, h: 3.0, blocksVision: true, cutaway: true },
+
+  // Divider between Sibling's Room & Living Room (x = -5.5, z: 1.6..8.5)
+  // Door gap z: 3.8..6.4 (2.6m)
+  { id: 'w_sib_liv_n', x: -5.5, z: 2.7, w: 0.38, d: 2.2, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_sib_liv_s', x: -5.5, z: 7.45, w: 0.38, d: 2.1, h: 3.0, blocksVision: true, cutaway: true },
+
+  // Divider between Living Room & Kitchen (x = 5.5, z: 1.6..8.5)
+  // Door gap z: 3.8..6.6 (2.8m)
+  { id: 'w_liv_kit_n', x: 5.5, z: 2.7, w: 0.38, d: 2.2, h: 3.0, blocksVision: true, cutaway: true },
+  { id: 'w_liv_kit_s', x: 5.5, z: 7.55, w: 0.38, d: 1.9, h: 3.0, blocksVision: true, cutaway: true },
+];
+
+// Solid furniture collision rectangles (always leave wide walkable paths around them!)
+export const BASE_FURNITURE_COLLIDERS: Rect2D[] = [
+  // Living Room: L-Sofa + Coffee Table + TV Console
+  { id: 'f_sofa_main', x: -0.6, z: 5.6, w: 3.8, d: 1.1, h: 0.95, blocksVision: false, room: 'living_room' },
+  { id: 'f_coffee_tbl', x: -0.6, z: 3.9, w: 1.9, d: 0.9, h: 0.5, blocksVision: false, room: 'living_room' },
+  { id: 'f_tv_unit', x: 3.8, z: 2.6, w: 1.5, d: 0.75, h: 1.1, blocksVision: false, room: 'living_room' },
+
+  // Kitchen: Granite L-counter + Fridge
+  { id: 'f_kit_counter_e', x: 12.4, z: 3.0, w: 1.3, d: 6.4, h: 1.0, blocksVision: false, room: 'kitchen' },
+  { id: 'f_kit_fridge', x: 7.1, z: 7.2, w: 1.2, d: 1.1, h: 2.0, blocksVision: true, room: 'kitchen' },
+
+  // Prayer Area: Teak Mandir
+  { id: 'f_mandir', x: 10.2, z: -9.1, w: 2.8, d: 1.4, h: 2.2, blocksVision: true, room: 'prayer_area' },
+
+  // Parents' Bedroom: King Bed + Godrej Almirah + Dressing Table
+  { id: 'f_par_bed', x: -10.8, z: -7.8, w: 2.8, d: 2.6, h: 0.85, blocksVision: false, room: 'parents_bedroom' },
+  { id: 'f_par_almirah', x: -6.5, z: -9.3, w: 1.5, d: 0.9, h: 2.2, blocksVision: true, room: 'parents_bedroom' },
+  { id: 'f_par_dresser', x: -12.4, z: -4.2, w: 1.0, d: 1.8, h: 1.4, blocksVision: false, room: 'parents_bedroom' },
+
+  // Grandparents' Room: Bed + Carved Almirah + Side Table
+  { id: 'f_gp_bed', x: -2.8, z: -7.8, w: 2.5, d: 2.4, h: 0.8, blocksVision: false, room: 'grandparents_room' },
+  { id: 'f_gp_almirah', x: 4.3, z: -9.2, w: 1.5, d: 0.9, h: 2.1, blocksVision: true, room: 'grandparents_room' },
+
+  // Sibling's Bedroom: Bed + Study Desk
+  { id: 'f_sib_bed', x: -12.0, z: 6.5, w: 2.0, d: 2.4, h: 0.75, blocksVision: false, room: 'sibling_bedroom' },
+  { id: 'f_sib_desk', x: -12.2, z: 2.7, w: 1.3, d: 1.4, h: 0.9, blocksVision: false, room: 'sibling_bedroom' },
+
+  // Staircase block (west wall)
+  { id: 'f_stairs', x: -12.6, z: -0.2, w: 1.3, d: 2.8, h: 1.4, blocksVision: false, room: 'staircase' },
+];
+
+export const HIDING_SPOTS: HidingSpotDef[] = [
+  {
+    id: 'hide_sib_curtain',
+    type: 'curtain',
+    label: 'Heavy Floral Curtain',
+    x: -6.2,
+    z: 7.4,
+    facing: -Math.PI / 2,
+    room: 'sibling_bedroom',
+  },
+  {
+    id: 'hide_liv_sofa',
+    type: 'behind_sofa',
+    label: 'Behind Living Room Sofa',
+    x: -0.6,
+    z: 6.8,
+    facing: Math.PI,
+    room: 'living_room',
+  },
+  {
+    id: 'hide_par_almirah',
+    type: 'cupboard',
+    label: 'Godrej Steel Almirah',
+    x: -6.5,
+    z: -8.2,
+    facing: 0,
+    room: 'parents_bedroom',
+  },
+  {
+    id: 'hide_par_bed',
+    type: 'under_bed',
+    label: "Under Parents' Bed",
+    x: -9.0,
+    z: -7.8,
+    facing: Math.PI / 2,
+    room: 'parents_bedroom',
+  },
+  {
+    id: 'hide_gp_almirah',
+    type: 'cupboard',
+    label: "Grandpa's Teak Cupboard",
+    x: 4.3,
+    z: -8.1,
+    facing: 0,
+    room: 'grandparents_room',
+  },
+  {
+    id: 'hide_gp_bed',
+    type: 'under_bed',
+    label: 'Under Wooden Charpai',
+    x: -1.1,
+    z: -7.8,
+    facing: Math.PI / 2,
+    room: 'grandparents_room',
+  },
+  {
+    id: 'hide_pray_curtain',
+    type: 'curtain',
+    label: 'Silk Mandir Curtain',
+    x: 6.4,
+    z: -8.6,
+    facing: Math.PI / 2,
+    room: 'prayer_area',
+  },
+];
+
+export const DISTRACTIONS: DistractionDef[] = [
+  {
+    id: 'dist_cooker',
+    type: 'pressure_cooker',
+    label: 'Pressure Cooker Whistle',
+    x: 11.4,
+    z: 1.5,
+    noiseRadius: 14.5,
+    cooldown: 14,
+    room: 'kitchen',
+  },
+  {
+    id: 'dist_utensils',
+    type: 'brass_utensils',
+    label: 'Steel Utensil Stack',
+    x: 11.4,
+    z: 5.2,
+    noiseRadius: 12.0,
+    cooldown: 12,
+    room: 'kitchen',
+  },
+  {
+    id: 'dist_tv',
+    type: 'tv',
+    label: 'Daily Soap TV Volume',
+    x: 3.6,
+    z: 3.5,
+    noiseRadius: 13.0,
+    cooldown: 15,
+    room: 'living_room',
+  },
+  {
+    id: 'dist_bell',
+    type: 'temple_bell',
+    label: 'Brass Mandir Bell',
+    x: 10.2,
+    z: -7.7,
+    noiseRadius: 13.5,
+    cooldown: 13,
+    room: 'prayer_area',
+  },
+  {
+    id: 'dist_deadbolt',
+    type: 'deadbolt_switch',
+    label: 'Main Door Security Latch',
+    x: -11.4,
+    z: -4.2,
+    noiseRadius: 6.0,
+    cooldown: 999,
+    room: 'parents_bedroom',
+  },
+];
+
+export const ITEM_META: Record<
+  ItemType,
+  { name: string; shortLabel: string; color: string; hint: string }
+> = {
+  cake: {
+    name: 'Birthday Cake Slice',
+    shortLabel: 'Cake',
+    color: '#F48FB1',
+    hint: 'Bribes Sibling for 22s',
+  },
+  money: {
+    name: '₹500 Note',
+    shortLabel: '₹500',
+    color: '#66BB6A',
+    hint: 'Buys 12s of Sibling silence',
+  },
+  grandma_book: {
+    name: "Dadi's Bhajan Book",
+    shortLabel: 'Book',
+    color: '#F5B041',
+    hint: 'Return to Dadi to distract Mom',
+  },
+  grandpa_specs: {
+    name: "Dada's Spectacles",
+    shortLabel: 'Specs',
+    color: '#5DADE2',
+    hint: 'Return to Dada for a 1974 story distraction',
+  },
+  house_key: {
+    name: 'Main Door Keys',
+    shortLabel: 'Keys',
+    color: '#E5B84B',
+    hint: 'Unlocks the Main Front Door',
+  },
+  balcony_rope: {
+    name: 'Bed-Sheet Escape Rope',
+    shortLabel: 'Rope',
+    color: '#D7CCC8',
+    hint: 'Escape via the South Balcony Railing',
+  },
+  report_card: {
+    name: 'Math Report Card (23/100)',
+    shortLabel: 'Report',
+    color: '#EF5350',
+    hint: 'Combine with Red Pen to forge 93/100!',
+  },
+  red_pen: {
+    name: "Teacher's Red Pen",
+    shortLabel: 'Red Pen',
+    color: '#E53935',
+    hint: 'Forges Report Card into 93/100',
+  },
+};
+
+export interface OutfitMeta {
+  id: OutfitId;
+  name: string;
+  tagline: string;
+  unlockRequirement: string;
+  shirtColor: number;
+  pantsColor: number;
+  accentColor: number;
+  swatchHex: string;
+}
+
+export const OUTFITS: OutfitMeta[] = [
+  {
+    id: 'grounded_pajamas',
+    name: 'Grounded Pajamas',
+    tagline: 'Standard-issue house kurta & plaid shorts.',
+    unlockRequirement: 'Unlocked by default',
+    shirtColor: 0x3b82f6,
+    pantsColor: 0x1e293b,
+    accentColor: 0xf59e0b,
+    swatchHex: '#3B82F6',
+  },
+  {
+    id: 'party_kurta',
+    name: 'Midnight Party Kurta',
+    tagline: 'Marigold embroidery ready for the DJ floor.',
+    unlockRequirement: 'Complete Level 1',
+    shirtColor: 0xe88b23,
+    pantsColor: 0xf5ecd8,
+    accentColor: 0xd4a13e,
+    swatchHex: '#E88B23',
+  },
+  {
+    id: 'stealth_hoodie',
+    name: 'Tuitions Stealth Hoodie',
+    tagline: 'Charcoal hood for zero-noise corridor runs.',
+    unlockRequirement: 'Complete any level undetected (Model Child)',
+    shirtColor: 0x1f2937,
+    pantsColor: 0x111827,
+    accentColor: 0x14b8a6,
+    swatchHex: '#14B8A6',
+  },
+  {
+    id: 'topper_blazer',
+    name: "Sharma Ji's Son Blazer",
+    tagline: 'Suspicion-proof academic camouflage.',
+    unlockRequirement: 'Unlock the Secret Report Card Ending',
+    shirtColor: 0x7c1d2e,
+    pantsColor: 0x262220,
+    accentColor: 0xfbbf24,
+    swatchHex: '#9F2B3F',
+  },
+  {
+    id: 'chappal_dodger',
+    name: 'Chappal Matrix Jacket',
+    tagline: 'Aerodynamic teal jacket for Asian Difficulty veterans.',
+    unlockRequirement: 'Complete Level 5 (Permission Denied)',
+    shirtColor: 0x0f766e,
+    pantsColor: 0x1e1b24,
+    accentColor: 0xf97316,
+    swatchHex: '#0F766E',
+  },
+];
+
+export interface AchievementMeta {
+  id: AchievementId;
+  title: string;
+  description: string;
+}
+
+export const ACHIEVEMENTS: AchievementMeta[] = [
+  {
+    id: 'financial_manipulator',
+    title: 'Financial Manipulator',
+    description: 'Successfully bribe your sibling with cake or cash.',
+  },
+  {
+    id: 'grandparent_diplomacy',
+    title: 'Grandparent Diplomacy',
+    description: 'Recruit both Grandmother and Grandfather in a single run.',
+  },
+  {
+    id: 'chappal_survivor',
+    title: 'Chappal Survivor',
+    description: 'Complete Level 3, 4, or 5 without getting hit once.',
+  },
+  {
+    id: 'model_child',
+    title: 'Model Child',
+    description: 'Escape any level without ever being detected.',
+  },
+  {
+    id: 'academic_comeback',
+    title: 'Academic Comeback',
+    description: 'Forge the 23/100 report card into 93/100 and escape.',
+  },
+  {
+    id: 'permission_denied',
+    title: 'Permission Denied',
+    description: 'Survive Father & Mother to conquer Level 5.',
+  },
+];
+
+export const LEVELS: LevelConfig[] = [
+  {
+    levelNumber: 1,
+    title: 'The Report Card Incident',
+    subtitle: 'Mom found the 23/100 Math score. Sneak out before the lecture begins.',
+    timeLabel: '7:15 PM · Golden Evening',
+    ambientSkyColor: 0x2a1d17,
+    keyLightColor: 0xffe0b2,
+    keyLightIntensity: 2.1,
+    hemiSkyColor: 0x9ec5e8,
+    hemiGroundColor: 0x6b4528,
+    fogColor: 0x241913,
+    playerSpawn: { x: -9.2, z: 4.8 },
+    playerFacing: Math.PI / 2,
+    motherAbilities: [],
+    fatherAbilities: [],
+    hasFather: false,
+    requiresDeadbolt: false,
+    extraObstacles: [],
+    pickups: [
+      {
+        id: 'p_key',
+        type: 'house_key',
+        label: 'Main Door Keys',
+        description: 'Unlock the front door in the Living Room.',
+        room: 'parents_bedroom',
+        spawnCandidates: [
+          { x: -10.8, z: -4.2 },
+          { x: -7.4, z: -5.2 },
+          { x: 9.6, z: -5.5 },
+        ],
+      },
+      {
+        id: 'p_cake',
+        type: 'cake',
+        label: 'Leftover Birthday Cake',
+        description: 'Keeps your sibling busy for 22 seconds.',
+        room: 'kitchen',
+        spawnCandidates: [
+          { x: 8.8, z: 6.4 },
+          { x: 10.6, z: 3.4 },
+        ],
+      },
+      {
+        id: 'p_money',
+        type: 'money',
+        label: 'Emergency ₹500 Note',
+        description: 'Buys temporary sibling silence.',
+        room: 'living_room',
+        spawnCandidates: [
+          { x: -2.8, z: 2.8 },
+          { x: -8.6, z: 2.8 },
+        ],
+      },
+      {
+        id: 'p_book',
+        type: 'grandma_book',
+        label: "Dadi's Bhajan Book",
+        description: 'Return to Grandmother to distract Mom.',
+        room: 'prayer_area',
+        spawnCandidates: [
+          { x: 8.0, z: -6.2 },
+          { x: 11.4, z: -4.6 },
+        ],
+      },
+      {
+        id: 'p_specs',
+        type: 'grandpa_specs',
+        label: "Dada's Spectacles",
+        description: 'Return to Grandfather for a long story distraction.',
+        room: 'living_room',
+        spawnCandidates: [
+          { x: 1.6, z: 4.5 },
+          { x: -3.2, z: 6.4 },
+        ],
+      },
+      {
+        id: 'p_report',
+        type: 'report_card',
+        label: 'Math Report Card (23/100)',
+        description: 'Find a Red Pen to turn 23 into 93!',
+        room: 'sibling_bedroom',
+        spawnCandidates: [{ x: -10.8, z: 3.2 }],
+      },
+      {
+        id: 'p_redpen',
+        type: 'red_pen',
+        label: "Teacher's Red Pen",
+        description: 'Used to magically fix a report card.',
+        room: 'parents_bedroom',
+        spawnCandidates: [{ x: -8.0, z: -8.8 }],
+      },
+    ],
+    escapeRoutes: [
+      {
+        id: 'exit_front',
+        label: 'Main Front Door',
+        x: -3.4,
+        z: 7.7,
+        radius: 1.5,
+        requiresKey: true,
+      },
+      {
+        id: 'exit_balcony',
+        label: 'Balcony Gate Drop',
+        x: 6.4,
+        z: 10.2,
+        radius: 1.5,
+        requiresKey: false,
+      },
+    ],
+    secretPassages: [
+      {
+        id: 'sec_stairs_gp',
+        label: 'Hidden Linen Chute',
+        from: { x: -11.0, z: -0.2 },
+        to: { x: 2.6, z: -5.4 },
+      },
+    ],
+    npcs: [
+      {
+        id: 'mom',
+        role: 'mother',
+        name: 'Mummy',
+        x: 9.2,
+        z: 2.0,
+        waypoints: [
+          { x: 9.2, z: 2.0 },
+          { x: 2.4, z: 0.0 },
+          { x: -2.0, z: 2.6 },
+          { x: 2.8, z: 5.0 },
+          { x: 8.6, z: 4.8 },
+          { x: 9.0, z: -4.2 },
+        ],
+        visionRange: 7.2,
+        visionAngle: 0.62,
+        baseSpeed: 2.35,
+        chaseSpeed: 4.45,
+      },
+      {
+        id: 'sib',
+        role: 'sibling',
+        name: 'Chintu (Sibling)',
+        x: -2.8,
+        z: 0.2,
+        waypoints: [
+          { x: -2.8, z: 0.2 },
+          { x: -3.2, z: 3.4 },
+          { x: 0.6, z: 0.2 },
+        ],
+        visionRange: 5.2,
+        visionAngle: 0.72,
+        baseSpeed: 1.85,
+        chaseSpeed: 2.2,
+      },
+      {
+        id: 'dadi',
+        role: 'grandmother',
+        name: 'Dadi',
+        x: 1.8,
+        z: -6.4,
+        waypoints: [
+          { x: 1.8, z: -6.4 },
+          { x: 0.2, z: -4.4 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.15,
+        chaseSpeed: 1.15,
+      },
+      {
+        id: 'dada',
+        role: 'grandfather',
+        name: 'Dada',
+        x: -0.8,
+        z: -5.8,
+        waypoints: [
+          { x: -0.8, z: -5.8 },
+          { x: 2.2, z: -4.8 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.1,
+        chaseSpeed: 1.1,
+      },
+    ],
+    objectives: [
+      { id: 'obj_key', label: 'Find Main Door Keys or slip out the Balcony Gate' },
+      { id: 'obj_escape', label: 'Escape the house undetected' },
+      { id: 'obj_secret', label: 'Secret: Forge Report Card with Red Pen', optional: true },
+    ],
+    hintText: 'Crouch [C] to move silently. Hide [E] inside cupboards or curtains if Mummy hears you.',
+  },
+  {
+    levelNumber: 2,
+    title: 'Roti Returns',
+    subtitle: 'Dinner prep is underway. Watch out for Mummy’s Boomerang Roti!',
+    timeLabel: '8:00 PM · Kitchen Steam',
+    ambientSkyColor: 0x261a14,
+    keyLightColor: 0xffd194,
+    keyLightIntensity: 2.0,
+    hemiSkyColor: 0x89b4db,
+    hemiGroundColor: 0x6d3f22,
+    fogColor: 0x211510,
+    playerSpawn: { x: -9.2, z: 4.8 },
+    playerFacing: Math.PI / 2,
+    motherAbilities: ['boomerang_roti'],
+    fatherAbilities: [],
+    hasFather: false,
+    requiresDeadbolt: false,
+    extraObstacles: [
+      { id: 'l2_laundry', x: 0.4, z: 0.2, w: 1.2, d: 1.0, h: 0.85, blocksVision: false, room: 'corridor' },
+      { id: 'l2_stool', x: 8.4, z: 2.4, w: 1.0, d: 1.0, h: 0.7, blocksVision: false, room: 'kitchen' },
+    ],
+    pickups: [
+      {
+        id: 'p_key',
+        type: 'house_key',
+        label: 'Main Door Keys',
+        description: 'Required to open the Main Front Door.',
+        room: 'kitchen',
+        spawnCandidates: [
+          { x: 10.6, z: 6.4 },
+          { x: -7.6, z: -5.0 },
+          { x: 11.0, z: -5.2 },
+        ],
+      },
+      {
+        id: 'p_rope',
+        type: 'balcony_rope',
+        label: 'Bed-Sheet Escape Rope',
+        description: 'Lets you rappel down the Balcony Railing.',
+        room: 'grandparents_room',
+        spawnCandidates: [
+          { x: 2.6, z: -7.0 },
+          { x: -8.8, z: -4.2 },
+        ],
+      },
+      {
+        id: 'p_cake',
+        type: 'cake',
+        label: 'Chocolate Pastry',
+        description: 'Bribes your sibling for 22 seconds.',
+        room: 'kitchen',
+        spawnCandidates: [
+          { x: 8.6, z: 6.4 },
+          { x: 10.4, z: -0.2 },
+        ],
+      },
+      {
+        id: 'p_money',
+        type: 'money',
+        label: '₹500 Note',
+        description: 'Quick cash bribe for your sibling.',
+        room: 'parents_bedroom',
+        spawnCandidates: [
+          { x: -10.8, z: -4.0 },
+          { x: -2.4, z: 2.6 },
+        ],
+      },
+      {
+        id: 'p_book',
+        type: 'grandma_book',
+        label: "Dadi's Bhajan Book",
+        description: 'Return to Dadi to hold Mummy in a long chat.',
+        room: 'living_room',
+        spawnCandidates: [
+          { x: 1.6, z: 6.4 },
+          { x: 8.6, z: -5.0 },
+        ],
+      },
+      {
+        id: 'p_specs',
+        type: 'grandpa_specs',
+        label: "Dada's Spectacles",
+        description: 'Return to Dada to distract Mummy.',
+        room: 'prayer_area',
+        spawnCandidates: [
+          { x: 8.4, z: -6.8 },
+          { x: -9.8, z: -0.4 },
+        ],
+      },
+      {
+        id: 'p_report',
+        type: 'report_card',
+        label: 'Math Report Card (23/100)',
+        description: 'Combine with Red Pen for the secret ending.',
+        room: 'sibling_bedroom',
+        spawnCandidates: [{ x: -10.6, z: 3.4 }],
+      },
+      {
+        id: 'p_redpen',
+        type: 'red_pen',
+        label: "Teacher's Red Pen",
+        description: 'Turns 23/100 into a respectable 93/100.',
+        room: 'parents_bedroom',
+        spawnCandidates: [{ x: -7.8, z: -8.6 }],
+      },
+    ],
+    escapeRoutes: [
+      {
+        id: 'exit_front',
+        label: 'Main Front Door',
+        x: -3.4,
+        z: 7.7,
+        radius: 1.5,
+        requiresKey: true,
+      },
+      {
+        id: 'exit_balcony',
+        label: 'Balcony Rope Rappel',
+        x: 6.4,
+        z: 10.2,
+        radius: 1.5,
+        requiresRope: true,
+      },
+    ],
+    secretPassages: [
+      {
+        id: 'sec_stairs_gp',
+        label: 'Hidden Linen Chute',
+        from: { x: -11.0, z: -0.2 },
+        to: { x: 2.6, z: -5.4 },
+      },
+    ],
+    npcs: [
+      {
+        id: 'mom',
+        role: 'mother',
+        name: 'Mummy',
+        x: 8.6,
+        z: 3.8,
+        waypoints: [
+          { x: 8.6, z: 3.8 },
+          { x: 3.0, z: 0.0 },
+          { x: -3.2, z: 0.0 },
+          { x: -7.6, z: -3.8 },
+          { x: -1.8, z: 3.0 },
+          { x: 3.2, z: 5.8 },
+          { x: 9.2, z: -4.2 },
+        ],
+        visionRange: 8.0,
+        visionAngle: 0.65,
+        baseSpeed: 2.6,
+        chaseSpeed: 4.75,
+      },
+      {
+        id: 'sib',
+        role: 'sibling',
+        name: 'Chintu (Sibling)',
+        x: 1.8,
+        z: 4.4,
+        waypoints: [
+          { x: 1.8, z: 4.4 },
+          { x: -2.4, z: 0.2 },
+          { x: 3.8, z: 0.4 },
+        ],
+        visionRange: 5.6,
+        visionAngle: 0.75,
+        baseSpeed: 2.0,
+        chaseSpeed: 2.4,
+      },
+      {
+        id: 'dadi',
+        role: 'grandmother',
+        name: 'Dadi',
+        x: 2.2,
+        z: -6.2,
+        waypoints: [
+          { x: 2.2, z: -6.2 },
+          { x: 0.0, z: -4.0 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.15,
+        chaseSpeed: 1.15,
+      },
+      {
+        id: 'dada',
+        role: 'grandfather',
+        name: 'Dada',
+        x: -1.0,
+        z: -5.6,
+        waypoints: [
+          { x: -1.0, z: -5.6 },
+          { x: 2.0, z: -4.6 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.1,
+        chaseSpeed: 1.1,
+      },
+    ],
+    objectives: [
+      { id: 'obj_key', label: 'Acquire Main Door Keys or Balcony Escape Rope' },
+      { id: 'obj_escape', label: 'Dodge Boomerang Rotis and reach an Exit' },
+      { id: 'obj_secret', label: 'Secret: Forge Report Card with Red Pen', optional: true },
+    ],
+    hintText: 'When Mummy winds up a glowing Boomerang Roti, dodge sideways — it curves back to her!',
+  },
+  {
+    levelNumber: 3,
+    title: 'Chappal Protocol',
+    subtitle: 'Maximum sandal aerodynamics. Never hide in the same cupboard twice.',
+    timeLabel: '8:45 PM · Monsoon Tension',
+    ambientSkyColor: 0x1a1c26,
+    keyLightColor: 0xd8d6ff,
+    keyLightIntensity: 1.9,
+    hemiSkyColor: 0x6f86b8,
+    hemiGroundColor: 0x523724,
+    fogColor: 0x161822,
+    playerSpawn: { x: -9.2, z: 4.8 },
+    playerFacing: Math.PI / 2,
+    motherAbilities: ['flying_chappal', 'boomerang_roti'],
+    fatherAbilities: [],
+    hasFather: false,
+    requiresDeadbolt: true,
+    extraObstacles: [
+      { id: 'l3_trunk', x: -3.2, z: -0.2, w: 1.1, d: 1.1, h: 0.85, blocksVision: false, room: 'corridor' },
+      { id: 'l3_plant', x: 2.8, z: 6.4, w: 0.9, d: 0.9, h: 1.4, blocksVision: false, room: 'living_room' },
+    ],
+    pickups: [
+      {
+        id: 'p_key',
+        type: 'house_key',
+        label: 'Main Door Keys',
+        description: 'Opens the Main Door once the Security Latch is off.',
+        room: 'prayer_area',
+        spawnCandidates: [
+          { x: 11.4, z: -5.6 },
+          { x: -7.8, z: -6.0 },
+          { x: 10.6, z: 6.2 },
+        ],
+      },
+      {
+        id: 'p_rope',
+        type: 'balcony_rope',
+        label: 'Bed-Sheet Escape Rope',
+        description: 'Rappel down the Balcony without needing the Deadbolt.',
+        room: 'parents_bedroom',
+        spawnCandidates: [
+          { x: -9.0, z: -5.6 },
+          { x: 2.8, z: -6.8 },
+        ],
+      },
+      {
+        id: 'p_cake',
+        type: 'cake',
+        label: 'Rasmalai Cake Box',
+        description: 'Long sibling distraction.',
+        room: 'kitchen',
+        spawnCandidates: [{ x: 9.0, z: 6.6 }],
+      },
+      {
+        id: 'p_money',
+        type: 'money',
+        label: '₹500 Note',
+        description: 'Short sibling silence.',
+        room: 'grandparents_room',
+        spawnCandidates: [{ x: 0.4, z: -7.4 }],
+      },
+      {
+        id: 'p_book',
+        type: 'grandma_book',
+        label: "Dadi's Bhajan Book",
+        description: 'Return to Dadi to distract Mummy.',
+        room: 'kitchen',
+        spawnCandidates: [{ x: 10.4, z: 0.2 }],
+      },
+      {
+        id: 'p_specs',
+        type: 'grandpa_specs',
+        label: "Dada's Spectacles",
+        description: 'Return to Dada to distract Mummy.',
+        room: 'living_room',
+        spawnCandidates: [{ x: 2.2, z: 4.8 }],
+      },
+      {
+        id: 'p_report',
+        type: 'report_card',
+        label: 'Math Report Card (23/100)',
+        description: 'Combine with Red Pen for the secret ending.',
+        room: 'sibling_bedroom',
+        spawnCandidates: [{ x: -10.8, z: 3.4 }],
+      },
+      {
+        id: 'p_redpen',
+        type: 'red_pen',
+        label: "Teacher's Red Pen",
+        description: 'Forges 23/100 into 93/100.',
+        room: 'parents_bedroom',
+        spawnCandidates: [{ x: -7.6, z: -8.6 }],
+      },
+    ],
+    escapeRoutes: [
+      {
+        id: 'exit_front',
+        label: 'Main Front Door',
+        x: -3.4,
+        z: 7.7,
+        radius: 1.5,
+        requiresKey: true,
+        requiresDeadboltOff: true,
+      },
+      {
+        id: 'exit_balcony',
+        label: 'Balcony Rope Rappel',
+        x: 6.4,
+        z: 10.2,
+        radius: 1.5,
+        requiresRope: true,
+      },
+    ],
+    secretPassages: [
+      {
+        id: 'sec_stairs_gp',
+        label: 'Hidden Linen Chute',
+        from: { x: -11.0, z: -0.2 },
+        to: { x: 2.6, z: -5.4 },
+      },
+    ],
+    npcs: [
+      {
+        id: 'mom',
+        role: 'mother',
+        name: 'Mummy (Chappal Ready)',
+        x: 3.2,
+        z: 0.0,
+        waypoints: [
+          { x: 3.2, z: 0.0 },
+          { x: 9.2, z: 2.4 },
+          { x: 9.2, z: -4.8 },
+          { x: 0.0, z: -4.2 },
+          { x: -7.6, z: -4.6 },
+          { x: -2.0, z: 3.0 },
+          { x: 3.0, z: 5.4 },
+        ],
+        visionRange: 8.8,
+        visionAngle: 0.68,
+        baseSpeed: 2.85,
+        chaseSpeed: 5.05,
+      },
+      {
+        id: 'sib',
+        role: 'sibling',
+        name: 'Chintu (Sibling)',
+        x: -1.8,
+        z: 2.6,
+        waypoints: [
+          { x: -1.8, z: 2.6 },
+          { x: 3.4, z: 0.2 },
+          { x: -4.4, z: 0.2 },
+        ],
+        visionRange: 6.0,
+        visionAngle: 0.78,
+        baseSpeed: 2.15,
+        chaseSpeed: 2.6,
+      },
+      {
+        id: 'dadi',
+        role: 'grandmother',
+        name: 'Dadi',
+        x: 1.6,
+        z: -6.4,
+        waypoints: [
+          { x: 1.6, z: -6.4 },
+          { x: -0.2, z: -4.0 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.15,
+        chaseSpeed: 1.15,
+      },
+      {
+        id: 'dada',
+        role: 'grandfather',
+        name: 'Dada',
+        x: -1.2,
+        z: -5.8,
+        waypoints: [
+          { x: -1.2, z: -5.8 },
+          { x: 2.2, z: -4.4 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.1,
+        chaseSpeed: 1.1,
+      },
+    ],
+    objectives: [
+      { id: 'obj_latch', label: "Flip Security Latch in Parents' Bedroom (for Front Door)" },
+      { id: 'obj_key', label: 'Find Main Door Keys or Balcony Rope' },
+      { id: 'obj_escape', label: 'Survive the Flying Chappal and escape' },
+    ],
+    hintText: 'Watch the crimson aim line! The Flying Chappal curves fast — duck behind walls or sprint perpendicular.',
+  },
+  {
+    levelNumber: 4,
+    title: 'The Nuclear Sneeze',
+    subtitle: 'Papa is home from office. His sneeze registers on the Richter scale.',
+    timeLabel: '9:30 PM · Stormy Night',
+    ambientSkyColor: 0x141722,
+    keyLightColor: 0xcbd5f5,
+    keyLightIntensity: 1.85,
+    hemiSkyColor: 0x5c75a8,
+    hemiGroundColor: 0x452d1d,
+    fogColor: 0x12141e,
+    playerSpawn: { x: -9.2, z: 4.8 },
+    playerFacing: Math.PI / 2,
+    motherAbilities: ['flying_chappal'],
+    fatherAbilities: ['sneeze_shockwave'],
+    hasFather: true,
+    requiresDeadbolt: true,
+    extraObstacles: [
+      { id: 'l4_luggage', x: -7.2, z: 0.4, w: 1.1, d: 0.9, h: 0.85, blocksVision: false, room: 'staircase' },
+      { id: 'l4_table', x: 3.4, z: -0.4, w: 1.0, d: 1.0, h: 0.85, blocksVision: false, room: 'corridor' },
+    ],
+    pickups: [
+      {
+        id: 'p_key',
+        type: 'house_key',
+        label: 'Main Door Keys',
+        description: 'Unlocks the Main Front Door.',
+        room: 'parents_bedroom',
+        spawnCandidates: [
+          { x: -8.2, z: -5.2 },
+          { x: 10.8, z: -5.8 },
+        ],
+      },
+      {
+        id: 'p_rope',
+        type: 'balcony_rope',
+        label: 'Bed-Sheet Escape Rope',
+        description: 'Escape over the Balcony Railing.',
+        room: 'kitchen',
+        spawnCandidates: [
+          { x: 9.8, z: 6.4 },
+          { x: 1.8, z: -7.0 },
+        ],
+      },
+      {
+        id: 'p_cake',
+        type: 'cake',
+        label: 'Gulab Jamun Tin',
+        description: 'Bribes your sibling for 22 seconds.',
+        room: 'kitchen',
+        spawnCandidates: [{ x: 8.8, z: 3.2 }],
+      },
+      {
+        id: 'p_money',
+        type: 'money',
+        label: '₹500 Note',
+        description: 'Buys temporary sibling silence.',
+        room: 'living_room',
+        spawnCandidates: [{ x: -2.2, z: 6.6 }],
+      },
+      {
+        id: 'p_book',
+        type: 'grandma_book',
+        label: "Dadi's Bhajan Book",
+        description: 'Distracts Mummy with a long conversation.',
+        room: 'prayer_area',
+        spawnCandidates: [{ x: 8.4, z: -6.4 }],
+      },
+      {
+        id: 'p_specs',
+        type: 'grandpa_specs',
+        label: "Dada's Spectacles",
+        description: 'Dada traps Papa in an endless 1974 story!',
+        room: 'living_room',
+        spawnCandidates: [{ x: 2.0, z: 4.4 }],
+      },
+      {
+        id: 'p_report',
+        type: 'report_card',
+        label: 'Math Report Card (23/100)',
+        description: 'Combine with Red Pen for the secret ending.',
+        room: 'sibling_bedroom',
+        spawnCandidates: [{ x: -10.8, z: 3.4 }],
+      },
+      {
+        id: 'p_redpen',
+        type: 'red_pen',
+        label: "Teacher's Red Pen",
+        description: 'Forges 23/100 into 93/100.',
+        room: 'parents_bedroom',
+        spawnCandidates: [{ x: -7.6, z: -8.6 }],
+      },
+    ],
+    escapeRoutes: [
+      {
+        id: 'exit_front',
+        label: 'Main Front Door',
+        x: -3.4,
+        z: 7.7,
+        radius: 1.5,
+        requiresKey: true,
+        requiresDeadboltOff: true,
+      },
+      {
+        id: 'exit_balcony',
+        label: 'Balcony Rope Rappel',
+        x: 6.4,
+        z: 10.2,
+        radius: 1.5,
+        requiresRope: true,
+      },
+    ],
+    secretPassages: [
+      {
+        id: 'sec_stairs_gp',
+        label: 'Hidden Linen Chute',
+        from: { x: -11.0, z: -0.2 },
+        to: { x: 2.6, z: -5.4 },
+      },
+    ],
+    npcs: [
+      {
+        id: 'mom',
+        role: 'mother',
+        name: 'Mummy',
+        x: 9.2,
+        z: 1.8,
+        waypoints: [
+          { x: 9.2, z: 1.8 },
+          { x: 9.4, z: -4.8 },
+          { x: 3.4, z: 0.2 },
+          { x: 8.6, z: 5.8 },
+          { x: 2.8, z: 4.8 },
+        ],
+        visionRange: 8.6,
+        visionAngle: 0.66,
+        baseSpeed: 2.8,
+        chaseSpeed: 5.0,
+      },
+      {
+        id: 'dad',
+        role: 'father',
+        name: 'Papa',
+        x: 0.4,
+        z: 3.0,
+        waypoints: [
+          { x: 0.4, z: 3.0 },
+          { x: -3.2, z: 0.0 },
+          { x: -8.0, z: -4.2 },
+          { x: -1.8, z: -4.4 },
+          { x: 1.8, z: 0.2 },
+          { x: -2.0, z: 4.4 },
+        ],
+        visionRange: 8.0,
+        visionAngle: 0.62,
+        baseSpeed: 2.4,
+        chaseSpeed: 4.75,
+      },
+      {
+        id: 'sib',
+        role: 'sibling',
+        name: 'Chintu (Sibling)',
+        x: 1.2,
+        z: 0.4,
+        waypoints: [
+          { x: 1.2, z: 0.4 },
+          { x: -2.6, z: 0.4 },
+          { x: 2.8, z: 5.4 },
+        ],
+        visionRange: 6.0,
+        visionAngle: 0.78,
+        baseSpeed: 2.15,
+        chaseSpeed: 2.5,
+      },
+      {
+        id: 'dadi',
+        role: 'grandmother',
+        name: 'Dadi',
+        x: 1.8,
+        z: -6.4,
+        waypoints: [
+          { x: 1.8, z: -6.4 },
+          { x: 0.0, z: -4.2 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.15,
+        chaseSpeed: 1.15,
+      },
+      {
+        id: 'dada',
+        role: 'grandfather',
+        name: 'Dada',
+        x: -1.2,
+        z: -5.8,
+        waypoints: [
+          { x: -1.2, z: -5.8 },
+          { x: 2.2, z: -4.4 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.1,
+        chaseSpeed: 1.1,
+      },
+    ],
+    objectives: [
+      { id: 'obj_latch', label: "Flip Security Latch in Parents' Bedroom" },
+      { id: 'obj_key', label: 'Find Main Door Keys or Balcony Rope' },
+      { id: 'obj_escape', label: 'Outsmart both Mummy & Papa to escape' },
+    ],
+    hintText: 'When Papa inhales for his Nuclear Sneeze, get behind a solid wall or outside the expanding gold ring!',
+  },
+  {
+    levelNumber: 5,
+    title: 'The Final Permission',
+    subtitle: 'BOSS SHOWDOWN: Papa has the Cartoon Belt. Mummy has full radar. Party starts in minutes!',
+    timeLabel: '10:15 PM · Final Lockdown',
+    ambientSkyColor: 0x190e12,
+    keyLightColor: 0xffb899,
+    keyLightIntensity: 1.95,
+    hemiSkyColor: 0x7b5d8a,
+    hemiGroundColor: 0x4d251b,
+    fogColor: 0x160c10,
+    playerSpawn: { x: -9.2, z: 4.8 },
+    playerFacing: Math.PI / 2,
+    motherAbilities: ['flying_chappal', 'boomerang_roti'],
+    fatherAbilities: ['belt_crack', 'sneeze_shockwave'],
+    hasFather: true,
+    requiresDeadbolt: true,
+    bossIntroTitle: 'THE FINAL PERMISSION',
+    bossIntroQuote: 'Papa: "23 in Maths AND going to a party?! Not in this house!"',
+    extraObstacles: [
+      { id: 'l5_crate', x: 0.0, z: 0.2, w: 1.1, d: 1.0, h: 0.85, blocksVision: false, room: 'corridor' },
+      { id: 'l5_box', x: 7.4, z: 3.4, w: 1.0, d: 1.0, h: 0.85, blocksVision: false, room: 'kitchen' },
+    ],
+    pickups: [
+      {
+        id: 'p_key',
+        type: 'house_key',
+        label: 'Main Door Keys',
+        description: 'Essential for the Main Front Door escape.',
+        room: 'prayer_area',
+        spawnCandidates: [
+          { x: 11.4, z: -5.4 },
+          { x: -8.0, z: -5.4 },
+        ],
+      },
+      {
+        id: 'p_rope',
+        type: 'balcony_rope',
+        label: 'Bed-Sheet Escape Rope',
+        description: 'Alternate escape over the Balcony Railing.',
+        room: 'grandparents_room',
+        spawnCandidates: [
+          { x: 2.6, z: -7.0 },
+          { x: 10.4, z: 6.4 },
+        ],
+      },
+      {
+        id: 'p_cake',
+        type: 'cake',
+        label: 'Kaju Katli Box',
+        description: 'High-value sibling bribe.',
+        room: 'kitchen',
+        spawnCandidates: [{ x: 9.2, z: 6.4 }],
+      },
+      {
+        id: 'p_money',
+        type: 'money',
+        label: '₹500 Note',
+        description: 'Temporary sibling silence.',
+        room: 'living_room',
+        spawnCandidates: [{ x: -2.4, z: 6.4 }],
+      },
+      {
+        id: 'p_book',
+        type: 'grandma_book',
+        label: "Dadi's Bhajan Book",
+        description: 'Dadi stalls Mummy with an epic sermon.',
+        room: 'kitchen',
+        spawnCandidates: [{ x: 10.6, z: -0.2 }],
+      },
+      {
+        id: 'p_specs',
+        type: 'grandpa_specs',
+        label: "Dada's Spectacles",
+        description: 'Dada stalls Papa with a legendary 1974 story.',
+        room: 'prayer_area',
+        spawnCandidates: [{ x: 8.2, z: -6.4 }],
+      },
+      {
+        id: 'p_report',
+        type: 'report_card',
+        label: 'Math Report Card (23/100)',
+        description: 'Forge with the Red Pen for the Academic Comeback ending!',
+        room: 'sibling_bedroom',
+        spawnCandidates: [{ x: -10.8, z: 3.4 }],
+      },
+      {
+        id: 'p_redpen',
+        type: 'red_pen',
+        label: "Teacher's Red Pen",
+        description: 'Turns 23/100 into 93/100.',
+        room: 'parents_bedroom',
+        spawnCandidates: [{ x: -7.6, z: -8.6 }],
+      },
+    ],
+    escapeRoutes: [
+      {
+        id: 'exit_front',
+        label: 'Main Front Door',
+        x: -3.4,
+        z: 7.7,
+        radius: 1.5,
+        requiresKey: true,
+        requiresDeadboltOff: true,
+      },
+      {
+        id: 'exit_balcony',
+        label: 'Balcony Rope Escape',
+        x: 6.4,
+        z: 10.2,
+        radius: 1.5,
+        requiresRope: true,
+        requiresDeadboltOff: true,
+      },
+    ],
+    secretPassages: [
+      {
+        id: 'sec_stairs_gp',
+        label: 'Hidden Linen Chute',
+        from: { x: -11.0, z: -0.2 },
+        to: { x: 2.6, z: -5.4 },
+      },
+    ],
+    npcs: [
+      {
+        id: 'mom',
+        role: 'mother',
+        name: 'Mummy (Max Suspicion)',
+        x: 9.0,
+        z: 2.2,
+        waypoints: [
+          { x: 9.0, z: 2.2 },
+          { x: 9.0, z: -4.8 },
+          { x: 2.6, z: 0.2 },
+          { x: -2.4, z: 3.2 },
+          { x: 3.0, z: 5.8 },
+          { x: 9.2, z: 5.8 },
+        ],
+        visionRange: 9.2,
+        visionAngle: 0.72,
+        baseSpeed: 3.0,
+        chaseSpeed: 5.2,
+      },
+      {
+        id: 'dad',
+        role: 'father',
+        name: 'Papa (Belt Boss)',
+        x: 0.4,
+        z: -4.2,
+        waypoints: [
+          { x: 0.4, z: -4.2 },
+          { x: -7.8, z: -4.4 },
+          { x: -3.0, z: 0.2 },
+          { x: 1.6, z: 3.6 },
+          { x: -2.6, z: 6.0 },
+          { x: 3.4, z: 0.2 },
+        ],
+        visionRange: 8.8,
+        visionAngle: 0.68,
+        baseSpeed: 2.75,
+        chaseSpeed: 5.1,
+      },
+      {
+        id: 'sib',
+        role: 'sibling',
+        name: 'Chintu (Sibling)',
+        x: 2.2,
+        z: 4.8,
+        waypoints: [
+          { x: 2.2, z: 4.8 },
+          { x: -2.0, z: 0.4 },
+          { x: 4.2, z: 0.4 },
+        ],
+        visionRange: 6.2,
+        visionAngle: 0.8,
+        baseSpeed: 2.25,
+        chaseSpeed: 2.6,
+      },
+      {
+        id: 'dadi',
+        role: 'grandmother',
+        name: 'Dadi',
+        x: 1.8,
+        z: -6.4,
+        waypoints: [
+          { x: 1.8, z: -6.4 },
+          { x: 0.0, z: -4.2 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.15,
+        chaseSpeed: 1.15,
+      },
+      {
+        id: 'dada',
+        role: 'grandfather',
+        name: 'Dada',
+        x: -1.2,
+        z: -5.8,
+        waypoints: [
+          { x: -1.2, z: -5.8 },
+          { x: 2.2, z: -4.4 },
+        ],
+        visionRange: 0,
+        visionAngle: 0,
+        baseSpeed: 1.1,
+        chaseSpeed: 1.1,
+      },
+    ],
+    objectives: [
+      { id: 'obj_latch', label: "Disable Security Latch in Parents' Bedroom" },
+      { id: 'obj_key', label: 'Steal Main Door Keys or Balcony Rope' },
+      { id: 'obj_escape', label: 'Survive Papa & Mummy and make it to the Party!' },
+      { id: 'obj_secret', label: 'Secret: Forge Report Card (23 -> 93) for Academic Comeback', optional: true },
+    ],
+    hintText: 'Stage 1: Flip the Parents Room latch. Stage 2: Grab Keys or Rope. Use Dadi & Dada to split up your parents!',
+  },
+];
+
+export function getRoomAt(x: number, z: number): RoomZone {
+  for (const r of ROOM_ZONES) {
+    if (
+      x >= r.x - r.w / 2 &&
+      x <= r.x + r.w / 2 &&
+      z >= r.z - r.d / 2 &&
+      z <= r.z + r.d / 2
+    ) {
+      return r;
+    }
+  }
+  return ROOM_ZONES[4]; // corridor fallback
+}
+
+export function getLevelConfig(levelNumber: number): LevelConfig {
+  const idx = Math.max(0, Math.min(LEVELS.length - 1, levelNumber - 1));
+  return LEVELS[idx];
+}
+
+export function getRoomName(roomId: RoomId): string {
+  return ROOM_ZONES.find((r) => r.id === roomId)?.name ?? 'Hallway';
+}

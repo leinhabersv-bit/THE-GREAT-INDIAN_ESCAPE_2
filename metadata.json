@@ -1,0 +1,6 @@
+{
+  "name": "Permission Denied: The Great Indian Escape",
+  "description": "A 2.5D isometric stealth-comedy game set in a chaotic Indian household. Outsmart your parents, bribe your sibling, enlist your grandparents, dodge flying rotis and chappals, and escape to tonight's party.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
